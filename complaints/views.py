@@ -1,3 +1,4 @@
+from .utils import send_notification_email
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -32,6 +33,19 @@ def register_view(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
+
+            # 1. Welcome Email
+            send_notification_email(
+                subject="Welcome to ResolveHub!",
+                message=(
+                    f"Hi {user.username},\n\n"
+                    f"Your account has been created successfully on ResolveHub.\n"
+                    f"You can now submit complaints and track their status in real time.\n\n"
+                    f"Regards,\nResolveHub Team"
+                ),
+                recipient_email=user.email,
+            )
+
             messages.success(request, "Account created successfully!")
             return redirect('dashboard')
     else:
@@ -63,6 +77,22 @@ def create_complaint(request):
             complaint = form.save(commit=False)
             complaint.user = request.user
             complaint.save()
+
+            # 2. Complaint Confirmation Email
+            send_notification_email(
+                subject=f"Complaint Registered - {complaint.tracking_id}",
+                message=(
+                    f"Hi {request.user.username},\n\n"
+                    f"Your complaint has been registered successfully.\n\n"
+                    f"Tracking ID: {complaint.tracking_id}\n"
+                    f"Title: {complaint.title}\n"
+                    f"Status: {complaint.status}\n\n"
+                    f"You can track your complaint anytime using your Tracking ID.\n\n"
+                    f"Regards,\nResolveHub Team"
+                ),
+                recipient_email=request.user.email,
+            )
+
             messages.success(request, f"Complaint registered! Tracking ID: {complaint.tracking_id}")
             return redirect('dashboard')
     else:
@@ -90,7 +120,20 @@ def edit_complaint(request, tracking_id):
     if request.method == 'POST':
         form = ComplaintForm(request.POST, request.FILES, instance=complaint)
         if form.is_valid():
-            form.save()
+            updated_complaint = form.save()
+
+            # 3. Complaint Edited Confirmation Email
+            send_notification_email(
+                subject=f"Complaint Updated - {updated_complaint.tracking_id}",
+                message=(
+                    f"Hi {request.user.username},\n\n"
+                    f"Your complaint '{updated_complaint.title}' ({updated_complaint.tracking_id}) "
+                    f"has been updated successfully.\n\n"
+                    f"Regards,\nResolveHub Team"
+                ),
+                recipient_email=request.user.email,
+            )
+
             messages.success(request, "Complaint updated successfully!")
             return redirect('dashboard')
     else:
@@ -102,7 +145,21 @@ def edit_complaint(request, tracking_id):
 def delete_complaint(request, tracking_id):
     complaint = get_object_or_404(Complaint, tracking_id=tracking_id, user=request.user)
     if complaint.status == 'Pending':
+        title = complaint.title
+        tid = complaint.tracking_id
         complaint.delete()
+
+        # 4. Complaint Deleted Confirmation Email
+        send_notification_email(
+            subject=f"Complaint Deleted - {tid}",
+            message=(
+                f"Hi {request.user.username},\n\n"
+                f"Your complaint '{title}' ({tid}) has been deleted from ResolveHub.\n\n"
+                f"Regards,\nResolveHub Team"
+            ),
+            recipient_email=request.user.email,
+        )
+
         messages.success(request, "Complaint deleted.")
     else:
         messages.error(request, "Cannot delete a complaint that is already being processed.")
@@ -144,6 +201,31 @@ def resolve_complaint(request, tracking_id):
 
             complaint.status = update.status
             complaint.save()
+
+            # Safely fetch remarks/comment field
+            remark_text = (
+                getattr(update, 'remarks', None)
+                or getattr(update, 'remark', None)
+                or getattr(update, 'comment', None)
+                or getattr(update, 'notes', None)
+                or 'No additional remarks.'
+            )
+
+            # 5. Staff Status Update Email
+            send_notification_email(
+                subject=f"Status Update: {complaint.tracking_id} is now {complaint.status}",
+                message=(
+                    f"Hi {complaint.user.username},\n\n"
+                    f"There is a new update on your complaint.\n\n"
+                    f"Tracking ID: {complaint.tracking_id}\n"
+                    f"Title: {complaint.title}\n"
+                    f"New Status: {complaint.status}\n"
+                    f"Officer Remarks: {remark_text}\n\n"
+                    f"Regards,\nResolveHub Team"
+                ),
+                recipient_email=complaint.user.email,
+            )
+
             messages.success(request, f"{complaint.tracking_id} updated to {complaint.status}.")
             return redirect('staff_dashboard')
     else:
