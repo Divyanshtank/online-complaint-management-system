@@ -1,0 +1,52 @@
+{% extends 'complaints/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <strong>Tracking ID: {{ complaint.tracking_id }}</strong>
+                <span class="badge bg-light text-dark">{{ complaint.status }}</span>
+            </div>
+            <div class="card-body">
+                <h4>{{ complaint.title }}</h4>
+                <p class="text-muted mb-2">
+                    <strong>Category:</strong> {{ complaint.category|default:"General" }} |
+                    <strong>Submitted:</strong> {{ complaint.created_at|date:"d M Y, h:i A" }}
+                </p>
+                <p class="mt-3">{{ complaint.description }}</p>
+
+                {% if complaint.evidence %}
+                    <div class="mt-3">
+                        <strong>Attached Evidence:</strong><br>
+                        <a href="{{ complaint.evidence.url }}" target="_blank" class="btn btn-sm btn-outline-info mt-1">View / Download File</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Resolution Timeline -->
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold">Resolution History</div>
+            <ul class="list-group list-group-flush">
+                {% for update in updates %}
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <span class="badge bg-secondary">{{ update.status }}</span>
+                            <small class="text-muted">{{ update.timestamp|date:"d M Y, h:i A" }}</small>
+                        </div>
+                        <p class="mb-1 mt-2">{{ update.remark }}</p>
+                        <small class="text-muted">Updated by: {{ update.updated_by.username|default:"Admin" }}</small>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item text-muted text-center py-3">No updates yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="mt-3">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">&larr; Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

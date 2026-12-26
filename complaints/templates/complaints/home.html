@@ -1,0 +1,56 @@
+{% extends 'complaints/base.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center py-4">
+        <h1 class="fw-bold text-primary">Online Complaint Management System</h1>
+        <p class="lead text-muted">Register, track, and resolve your complaints transparently.</p>
+
+        <!-- Quick Track Form -->
+        <div class="card shadow-sm mt-4 p-4">
+            <h5 class="mb-3">Track Your Complaint Status</h5>
+            <form method="get" action="{% url 'home' %}" class="d-flex gap-2">
+                <input type="text" name="tracking_id" class="form-control" placeholder="Enter Tracking ID (e.g. CMP-A1B2C3)" value="{{ query }}" required>
+                <button type="submit" class="btn btn-primary px-4">Track</button>
+            </form>
+        </div>
+
+        <!-- Tracked Result -->
+        {% if tracked_complaint %}
+        <div class="card shadow-sm mt-4 text-start border-primary">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <strong>{{ tracked_complaint.tracking_id }}</strong>
+                <span class="badge bg-light text-dark">{{ tracked_complaint.status }}</span>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">{{ tracked_complaint.title }}</h5>
+                <p class="text-muted mb-1"><strong>Category:</strong> {{ tracked_complaint.category|default:"General" }}</p>
+                <p class="text-muted mb-2"><strong>Submitted on:</strong> {{ tracked_complaint.created_at|date:"d M Y, h:i A" }}</p>
+                <p class="card-text">{{ tracked_complaint.description }}</p>
+
+                {% if tracked_complaint.updates.all %}
+                <hr>
+                <h6>Resolution Updates:</h6>
+                <ul class="list-group list-group-flush">
+                    {% for update in tracked_complaint.updates.all %}
+                    <li class="list-group-item px-0">
+                        <span class="badge bg-secondary">{{ update.status }}</span>
+                        <span class="ms-2">{{ update.remark }}</span>
+                        <small class="text-muted d-block">{{ update.timestamp|date:"d M Y, h:i A" }}</small>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if not user.is_authenticated %}
+        <div class="mt-4">
+            <a href="{% url 'register' %}" class="btn btn-success btn-lg me-2">Register Complaint</a>
+            <a href="{% url 'login' %}" class="btn btn-outline-primary btn-lg">Login</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
