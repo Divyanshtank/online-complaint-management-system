@@ -143,7 +143,7 @@ MAILERS = {
             'port': 587,
             'use_tls': True,
             'username': 'divyanshrajtank@gmail.com',
-            'password': 'YOUR_GMAIL_APP_PASSWORD',
+            'password': 'mcbs vyib vhbd rxhy',
         },
     },
 }
